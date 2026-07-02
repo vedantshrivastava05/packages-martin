@@ -1,0 +1,111 @@
+# Martinrea AP — full backend stack.
+#
+#   docker compose up --build                 # the 3 services (use a server DB)
+#   docker compose --profile local up --build # also start Postgres + Redis + Mailpit
+#
+# Each service reads its OWN .env (env_file). For a LOCAL database set
+# DB_HOST=postgres / REDIS_HOST=redis in those .env files; for the server DB
+# point them at the server host. See INTEGRATION.md.
+
+services:
+  workflow-service:
+    build:
+      context: "./backend/workflow"
+    image: martinrea-ap/workflow-service
+    env_file:
+      - "./backend/workflow/.env"
+    ports:
+      - "3001:3001"
+    restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  ingestion:
+    build:
+      context: "./backend/ingestion"
+    image: martinrea-ap/ingestion
+    env_file:
+      - "./backend/ingestion/.env"
+    ports:
+      - "3002:3002"
+    restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  integrations:
+    build:
+      context: "./backend/integrations"
+    image: martinrea-ap/integrations
+    env_file:
+      - "./backend/integrations/.env"
+    ports:
+      - "3003:3003"
+    restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  # ---- Optional local infra (enable with: --profile local) ----
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["local"]
+    environment:
+      POSTGRES_USER: martinrea
+      POSTGRES_PASSWORD: martinrea_dev_pwd
+      POSTGRES_DB: martinrea_ap
+    ports:
+      - "5432:5432"
+    volumes:
+      - martinrea_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U martinrea -d martinrea_ap"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Flyway makes db/migrations the authoritative source of truth for the shared
+  # `public` schema (PRD DAT-01/DAT-04). Runs once on boot, then exits. ORMs are
+  # expected to run in non-managing mode (NODE_ENV=production) against this schema.
+  flyway:
+    image: flyway/flyway:10-alpine
+    profiles: ["local"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: >-
+      -url=jdbc:postgresql://postgres:5432/martinrea_ap
+      -user=martinrea
+      -password=martinrea_dev_pwd
+      -connectRetries=20
+      -baselineOnMigrate=true
+      migrate
+    volumes:
+      - "./db/migrations:/flyway/sql:ro"
+    restart: "no"
+
+  redis:
+    image: redis:7-alpine
+    profiles: ["local"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - martinrea_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    profiles: ["local"]
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    environment:
+      MP_MAX_MESSAGES: 5000
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+
+volumes:
+  martinrea_pg_data:
+  martinrea_redis_data:

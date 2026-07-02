@@ -1,0 +1,128 @@
+// Prisma schema for AI Invoice OCR system
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum InvoiceStatus {
+  RECEIVED
+  OCR_PROCESSING
+  PENDING_REVIEW
+  PENDING_MATCH
+  COMPLETED
+  FAILED
+  REJECTED
+  DUPLICATE_INVOICE
+}
+
+enum AuditAction {
+  // Spec-defined actions (preferred going forward)
+  UPLOAD
+  REVIEW_REQUIRED
+  INVOICE_UPDATED
+  INVOICE_DELETED
+  // Existing actions (kept for backward compatibility with historical rows)
+  FILE_UPLOADED
+  FILE_REJECTED
+  OCR_STARTED
+  OCR_COMPLETED
+  OCR_FAILED
+  OCR_RETRIED
+  MOVED_TO_REVIEW
+  MOVED_TO_PROCESSED
+  DUPLICATE_DETECTED
+  STATUS_CHANGED
+  MANUAL_UPDATE
+}
+
+enum DocumentType {
+  INVOICE
+  CFDI
+  RECEIPT
+  PURCHASE_ORDER
+}
+
+model User {
+  id        String   @id @default(uuid())
+  username  String   @unique
+  password  String
+  role      String   @default("user")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("users")
+}
+
+model Invoice {
+  id               String        @id @default(uuid())
+  supplierName     String?       @map("supplier_name")
+  invoiceNumber    String?       @map("invoice_number")
+  invoiceDate      DateTime?     @map("invoice_date")
+  poNumber         String?       @map("po_number")
+  currency         String?       @default("USD")
+  subtotal         Decimal?      @db.Decimal(14, 2)
+  taxAmount        Decimal?      @map("tax_amount") @db.Decimal(14, 2)
+  totalAmount      Decimal?      @map("total_amount") @db.Decimal(14, 2)
+  confidenceScore  Float         @default(0) @map("confidence_score")
+  requiresReview   Boolean       @default(false) @map("requires_review")
+  reviewReason     String?       @map("review_reason") @db.Text
+  status           InvoiceStatus @default(RECEIVED)
+  documentType     DocumentType  @default(INVOICE) @map("document_type")
+  language         String?       @map("language")
+  cfdiDetected     Boolean       @default(false) @map("cfdi_detected")
+  filePath         String        @map("file_path")
+  originalFilename String?       @map("original_filename")
+  mimeType         String?       @map("mime_type")
+  fileSize         Int?          @map("file_size")
+  rawOcrText       String?       @map("raw_ocr_text") @db.Text
+  ocrRetryCount    Int           @default(0) @map("ocr_retry_count")
+  errorMessage     String?       @map("error_message") @db.Text
+  createdAt        DateTime      @default(now()) @map("created_at")
+  updatedAt        DateTime      @updatedAt @map("updated_at")
+
+  lines     InvoiceLine[]
+  auditLogs AuditLog[]
+
+  @@index([supplierName, invoiceNumber, totalAmount])
+  @@index([supplierName, invoiceNumber])
+  @@index([status])
+  @@index([documentType])
+  @@index([requiresReview])
+  @@map("invoices")
+}
+
+model InvoiceLine {
+  id          String   @id @default(uuid())
+  invoiceId   String   @map("invoice_id")
+  description String?
+  quantity    Decimal? @db.Decimal(14, 4)
+  unitPrice   Decimal? @map("unit_price") @db.Decimal(14, 4)
+  lineTotal   Decimal? @map("line_total") @db.Decimal(14, 2)
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+  @@map("invoice_lines")
+}
+
+model AuditLog {
+  id        String      @id @default(uuid())
+  invoiceId String?     @map("invoice_id")
+  action    AuditAction
+  oldValue  Json?       @map("old_value")
+  newValue  Json?       @map("new_value")
+  message   String?
+  timestamp DateTime    @default(now())
+
+  invoice Invoice? @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+
+  @@index([invoiceId])
+  @@index([action])
+  @@index([timestamp])
+  @@map("audit_logs")
+}

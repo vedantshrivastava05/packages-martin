@@ -1,0 +1,53 @@
+{
+  "name": "martinrea-ap-integrations",
+  "version": "0.1.0",
+  "description": "External Integrations module for the Martinrea AP Automation Platform — Epicor sync (INT-01/02), live goods-receipts API (INT-03), and Mexico CFDI validation (INT-04).",
+  "private": true,
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "node dist/main.js",
+    "start:dev": "nodemon",
+    "build": "tsc",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage",
+    "seed": "ts-node -r dotenv/config src/integrations/seeds/dev-sample-data.seed.ts",
+    "seed:audit": "ts-node -r dotenv/config src/integrations/seeds/audit-logs.seed.ts"
+  },
+  "dependencies": {
+    "@nestjs/common": "^11.1.27",
+    "@nestjs/config": "^4.0.4",
+    "@nestjs/core": "^11.1.27",
+    "@nestjs/platform-express": "^11.1.27",
+    "@nestjs/schedule": "^6.1.3",
+    "@nestjs/swagger": "^11.4.5",
+    "@nestjs/terminus": "^11.1.1",
+    "@nestjs/typeorm": "^11.0.3",
+    "axios": "^1.7.0",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.14.0",
+    "fast-xml-parser": "^5.9.3",
+    "jose": "^5.9.6",
+    "mre-ai": "file:../..",
+    "p-limit": "^3.1.0",
+    "pg": "^8.12.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.1",
+    "typeorm": "^0.3.20",
+    "typeorm-naming-strategies": "^4.1.0"
+  },
+  "devDependencies": {
+    "@nestjs/testing": "^11.1.27",
+    "@types/express": "^4.17.21",
+    "@types/jest": "^29.5.12",
+    "@types/node": "^20.14.0",
+    "jest": "^29.7.0",
+    "nodemon": "^3.1.0",
+    "ts-jest": "^29.2.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.5.0"
+  },
+  "overrides": {
+    "multer": "^2.2.0"
+  }
+}

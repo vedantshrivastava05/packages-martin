@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+# Build + test gate for all three backend services (PRD 6.2 quality gate).
+jobs:
+  build-test:
+    name: build-test (${{ matrix.service }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - "backend/workflow"
+          - "backend/ingestion"
+          - "backend/integrations"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      # The workflow service runs OCR via the native tesseract binary
+      # (OCR_ENGINE=native). Provide it (with Spanish data) so build/tests have it.
+      - name: Install Tesseract OCR (workflow only)
+        if: matrix.service == 'backend/workflow'
+        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-spa
+
+      - name: Install dependencies
+        working-directory: ${{ matrix.service }}
+        run: npm install
+
+      - name: Build
+        working-directory: ${{ matrix.service }}
+        run: npm run build
+
+      - name: Unit tests
+        working-directory: ${{ matrix.service }}
+        run: npm test --if-present

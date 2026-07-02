@@ -1,0 +1,53 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+
+# Environment & secrets (NEVER commit)
+.env
+.env.local
+.env.*.local
+.env.production
+!.env.example
+!**/.env.example
+
+# OCR / runtime artifacts
+uploads/
+logs/
+.local-redis/
+.local-storage/
+.local-maildir/
+.local-sftp/
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+*.swo
+
+# Vercel / deploy
+.vercel
+
+# Cursor local state
+.cursor/hooks/state/
+
+# Large archives (seeds already extracted; app uses system Tesseract)
+tesseract-main.zip
+New Seed Files 1.zip
+*.zip
+
+# Prisma local DB
+backend/workflow/prisma/*.db
+backend/workflow/prisma/*.db-journal

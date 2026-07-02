@@ -1,0 +1,10 @@
+# Local override so the Docker stack matches this machine's .env.
+# Docker Compose merges this on top of docker-compose.yml automatically.
+# Native Postgres already owns 5432 on this host, so publish the container on
+# 5433 to match DB_PORT in .env. Password matches DB_PASSWORD in .env.
+services:
+  postgres:
+    environment:
+      POSTGRES_PASSWORD: Eswar@27
+    ports: !override
+      - "5433:5432"
